@@ -33,16 +33,18 @@ fun ServiceProviderRegister.getInvokable(proxyJSValue: JSValue, name: String): I
 }
 
 private fun ServiceProviderRegister.registerServiceProxy(name: String, value: JSValue, invokable: Invokable) {
-    val hash = invokable.hashCode().toString()
-    hashToServiceProxy[hash] = invokable
-    value["hash"] = JSValue(ktValueToJSValue(getEnv(), hash, String::class))
-    // 注册 gc 监听
-    wrap(
-        getEnv(),
-        value.handle,
-        StableRef.create(invokable).asCPointer(),
-        staticCFunction(::finalizeInvokableProxy)
-    )
+    synchronized(this) {
+        val hash = invokable.hashCode().toString()
+        hashToServiceProxy[hash] = invokable
+        value["hash"] = JSValue(ktValueToJSValue(getEnv(), hash, String::class))
+        // 注册 gc 监听
+        wrap(
+            getEnv(),
+            value.handle,
+            StableRef.create(invokable).asCPointer(),
+            staticCFunction(::finalizeInvokableProxy)
+        )
+    }
 }
 
 fun finalizeInvokableProxy(

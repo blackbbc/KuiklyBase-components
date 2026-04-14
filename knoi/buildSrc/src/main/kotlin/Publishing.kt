@@ -52,6 +52,7 @@ fun configureMavenPublication(rh: RepositoryHandler, project: Project) {
 }
 
 fun signPublicationIfKeyPresent(project: Project, publication: MavenPublication) {
+    if (project.findProperty("signing.skip") == "true") return
     project.extensions.configure<SigningExtension>("signing") {
         sign(publication)
     }

@@ -22,8 +22,8 @@ class ServiceProviderRegister : SynchronizedObject() {
                 }
                 apiToProvider[provider.api] = provider
             }
+            debug("register Service $provider.name ${if (nameToProvider[provider.name] != null) "success" else "fail"} .")
         }
-        debug("register Service $provider.name ${if (nameToProvider[provider.name] != null) "success" else "fail"} .")
     }
 
     inline fun <reified T> getService(): Invokable? {
@@ -35,29 +35,33 @@ class ServiceProviderRegister : SynchronizedObject() {
     }
 
     fun releaseInvokable(invokable: Invokable) {
-        hashToServiceProxy.remove(invokable.hashCode().toString())
+        synchronized(this) {
+            hashToServiceProxy.remove(invokable.hashCode().toString())
+        }
     }
 
     fun getServiceByName(name: String): Invokable? {
-        val serviceProvider =
-            nameToProvider[name] ?: run {
-                debug("getServiceByName ServiceNotRegisterException name = $name")
+        synchronized(this) {
+            val serviceProvider =
+                nameToProvider[name] ?: run {
+                    debug("getServiceByName ServiceNotRegisterException name = $name")
+                    return null
+                }
+            val service = if (!serviceProvider.singleton || nameToSingleInvokable[name] == null) {
+                serviceProvider.factory.invoke().also {
+                    if (serviceProvider.singleton) {
+                        nameToSingleInvokable[name] = it
+                    }
+                }
+            } else {
+                nameToSingleInvokable[name]
+            }
+            if (service == null) {
+                debug("getServiceByName ServiceFactoryFailException name = $name")
                 return null
             }
-        val service = if (!serviceProvider.singleton || nameToSingleInvokable[name] == null) {
-            serviceProvider.factory.invoke().also {
-                if (serviceProvider.singleton) {
-                    nameToSingleInvokable[name] = it
-                }
-            }
-        } else {
-            nameToSingleInvokable[name]
+            return service
         }
-        if (service == null) {
-            debug("getServiceByName ServiceFactoryFailException name = $name")
-            return null
-        }
-        return service
     }
 
 
