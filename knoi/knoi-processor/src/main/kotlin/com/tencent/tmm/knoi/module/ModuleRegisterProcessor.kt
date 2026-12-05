@@ -1,6 +1,7 @@
 package com.tencent.tmm.knoi.module
 
 import com.google.devtools.ksp.processing.CodeGenerator
+import com.google.devtools.ksp.processing.Dependencies
 import com.google.devtools.ksp.processing.Resolver
 import com.squareup.kotlinpoet.AnnotationSpec
 import com.squareup.kotlinpoet.ClassName
@@ -76,6 +77,15 @@ fun genModuleInitializer(
     """.trimMargin()
     )
     initializerFileSpecBuilder.addFunction(initializeFunSpec.build())
-    initializerFileSpecBuilder.build().writeTo(codeGenerator = codeGenerator, aggregating = true)
+    val originatingFiles = buildSet {
+        consumers.mapNotNullTo(this) { it.declaration.containingFile }
+        providers.mapNotNullTo(this) { it.declaration.containingFile }
+        functions.mapNotNullTo(this) { it.declaration?.containingFile }
+        declares.mapNotNullTo(this) { it.declaration?.containingFile }
+    }.toTypedArray()
+    initializerFileSpecBuilder.build().writeTo(
+        codeGenerator = codeGenerator,
+        dependencies = Dependencies(true, *originatingFiles)
+    )
     return true
 }

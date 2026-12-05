@@ -6,10 +6,11 @@ linkerOpts = -lhilog_ndk.z -lace_napi.z -lc++_shared
 
 ---
 
+#include <sys/syscall.h>
 #include <unistd.h>
 
 int get_tid() {
-  return (int)gettid();
+  return (int)syscall(SYS_gettid);
 }
 
 int get_pid() {

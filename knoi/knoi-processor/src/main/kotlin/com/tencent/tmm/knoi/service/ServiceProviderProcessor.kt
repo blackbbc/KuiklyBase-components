@@ -1,7 +1,9 @@
 package com.tencent.tmm.knoi.service
 
 import com.google.devtools.ksp.processing.CodeGenerator
+import com.google.devtools.ksp.processing.Dependencies
 import com.google.devtools.ksp.processing.Resolver
+import com.google.devtools.ksp.symbol.KSFile
 import com.google.devtools.ksp.symbol.Modifier
 import com.squareup.kotlinpoet.ANY
 import com.squareup.kotlinpoet.FileSpec
@@ -68,10 +70,16 @@ fun genServiceProviderList(
         return
     }
     val packageNameToFileSpec = mutableMapOf<String, FileSpec.Builder>()
+    val packageNameToOriginatingFiles = mutableMapOf<String, MutableSet<KSFile>>()
+    val allOriginatingFiles = mutableSetOf<KSFile>()
 
     val registerFileSpecBuilder =
         FileSpec.builder("com.tencent.tmm.knoi.modules.${moduleName}", "ServiceProvderRegister");
     serviceInfos.forEach {
+        it.declaration.containingFile?.let { file ->
+            allOriginatingFiles.add(file)
+            packageNameToOriginatingFiles.getOrPut(it.packageName) { mutableSetOf() }.add(file)
+        }
         registerFileSpecBuilder.addImport(
             "com.tencent.tmm.knoi.definder", "registerServiceProvider"
         )
@@ -93,11 +101,15 @@ fun genServiceProviderList(
         registerFileSpecBuilder.addFunction(genRegisterServiceProviderFunction(it))
     }
 
-    packageNameToFileSpec.forEach { (_, builder) ->
-        builder.build().writeTo(codeGenerator = codeGenerator, aggregating = true)
+    packageNameToFileSpec.forEach { (pkg, builder) ->
+        val files = packageNameToOriginatingFiles[pkg].orEmpty().toTypedArray()
+        builder.build().writeTo(codeGenerator = codeGenerator, dependencies = Dependencies(true, *files))
     }
 
-    registerFileSpecBuilder.build().writeTo(codeGenerator = codeGenerator, aggregating = true)
+    registerFileSpecBuilder.build().writeTo(
+        codeGenerator = codeGenerator,
+        dependencies = Dependencies(true, *allOriginatingFiles.toTypedArray())
+    )
 }
 
 fun getRegisterServiceProviderFunctionName(serviceName: String): String {

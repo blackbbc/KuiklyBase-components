@@ -1,10 +1,12 @@
 package com.tencent.tmm.knoi.callback
 
 import com.google.devtools.ksp.processing.CodeGenerator
+import com.google.devtools.ksp.processing.Dependencies
 import com.google.devtools.ksp.processing.Resolver
 import com.google.devtools.ksp.symbol.ClassKind
 import com.google.devtools.ksp.symbol.KSAnnotated
 import com.google.devtools.ksp.symbol.KSClassDeclaration
+import com.google.devtools.ksp.symbol.KSFile
 import com.google.devtools.ksp.validate
 import com.squareup.kotlinpoet.ClassName
 import com.squareup.kotlinpoet.FileSpec
@@ -61,9 +63,12 @@ fun genJSValueAsCallbackFunctions(codeGenerator: CodeGenerator, callbackList: Li
         return
     }
     val packageNameToFileSpec = mutableMapOf<String, FileSpec.Builder>()
-
+    val packageNameToOriginatingFiles = mutableMapOf<String, MutableSet<KSFile>>()
 
     callbackList.forEach {
+        it.declaration?.containingFile?.let { file ->
+            packageNameToOriginatingFiles.getOrPut(it.packageName) { mutableSetOf() }.add(file)
+        }
         if (packageNameToFileSpec[it.packageName] == null) {
             packageNameToFileSpec[it.packageName] =
                 FileSpec.builder(it.packageName, "CallbackExt")
@@ -74,8 +79,9 @@ fun genJSValueAsCallbackFunctions(codeGenerator: CodeGenerator, callbackList: Li
         serviceConsumerFileSpecBuilder.addFunction(genJSValueAsCallbackFunction(it))
     }
 
-    packageNameToFileSpec.forEach { (_, builder) ->
-        builder.build().writeTo(codeGenerator = codeGenerator, aggregating = true)
+    packageNameToFileSpec.forEach { (pkg, builder) ->
+        val files = packageNameToOriginatingFiles[pkg].orEmpty().toTypedArray()
+        builder.build().writeTo(codeGenerator = codeGenerator, dependencies = Dependencies(true, *files))
     }
 }
 
@@ -120,7 +126,7 @@ fun parseCallbackList(resolver: Resolver): List<CallbackInfo> {
             return@forEach
         }
         val packageName = it.packageName.asString()
-        list.add(CallbackInfo(it.asStarProjectedType(), packageName, parseFunctionsList(it)))
+        list.add(CallbackInfo(it.asStarProjectedType(), packageName, parseFunctionsList(it), it))
     }
     return list
 }

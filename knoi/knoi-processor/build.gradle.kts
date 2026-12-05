@@ -1,3 +1,5 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
 val kspVersion: String by project
 plugins {
     kotlin("multiplatform")
@@ -10,17 +12,14 @@ java {
 
 kotlin {
     jvm {
-        compilations.all {
-            kotlinOptions {
-                jvmTarget = "1.8"
-            }
+        compilerOptions {
+            jvmTarget.set(JvmTarget.JVM_1_8)
         }
     }
     sourceSets {
 
         commonMain.dependencies {
-//            api(project(":knoi-annotation"))
-            api(libs.knoi.annotation)
+            api(project(":knoi-annotation"))
         }
         val jvmMain by getting {
             dependencies {
@@ -28,7 +27,7 @@ kotlin {
                 implementation("com.google.devtools.ksp:symbol-processing-api:$kspVersion")
             }
             kotlin.srcDir("src/main/kotlin")
-            resources.srcDirs("src/main/resources", buildDir.absolutePath + "/version/")
+            resources.srcDirs("src/main/resources", layout.buildDirectory.dir("version"))
         }
 
     }

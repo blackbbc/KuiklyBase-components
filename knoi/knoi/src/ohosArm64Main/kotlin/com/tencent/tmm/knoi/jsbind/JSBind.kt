@@ -13,7 +13,7 @@ import platform.ohos.knoi.typeOf
 import platform.ohos.napi_callback_info
 import platform.ohos.napi_env
 import platform.ohos.napi_value
-import platform.ohos.napi_valuetype
+import platform.devices.napi_valuetype
 
 const val JS_BIND_METHOD_NAME = "bind"
 const val JS_UNBIND_METHOD_NAME = "unBind"

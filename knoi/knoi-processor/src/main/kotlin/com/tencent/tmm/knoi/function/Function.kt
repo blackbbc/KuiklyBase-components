@@ -1,10 +1,13 @@
 package com.tencent.tmm.knoi.function
 
+import com.google.devtools.ksp.symbol.KSFunctionDeclaration
 import com.google.devtools.ksp.symbol.KSType
 
 
 data class ExportFunction(
-    val registerName: String, val function: FunctionInfo
+    val registerName: String,
+    val function: FunctionInfo,
+    val declaration: KSFunctionDeclaration? = null
 )
 
 data class FunctionInfo(

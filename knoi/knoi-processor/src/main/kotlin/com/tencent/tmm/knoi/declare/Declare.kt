@@ -1,6 +1,7 @@
 package com.tencent.tmm.knoi.declare
 
 import com.google.devtools.ksp.symbol.KSDeclaration
+import com.google.devtools.ksp.symbol.KSPropertyDeclaration
 import com.google.devtools.ksp.symbol.KSType
 
 fun getDeclareNameWithType(declareWithType: String): String {
@@ -22,7 +23,8 @@ data class Declare(
     val field: String,
     val customName: String,
     val fieldType: KSType,
-    val type: DeclareType = DeclareType.CONST
+    val type: DeclareType = DeclareType.CONST,
+    val declaration: KSPropertyDeclaration? = null
 ) {
     fun getDeclareName(): String {
         return "${packageName}${if (getClazzName().isEmpty()) "" else ".${getClazzName()}"}.${field}"

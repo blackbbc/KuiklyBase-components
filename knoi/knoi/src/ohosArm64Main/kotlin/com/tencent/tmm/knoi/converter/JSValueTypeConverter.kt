@@ -3,7 +3,7 @@ package com.tencent.tmm.knoi.converter
 import com.tencent.tmm.knoi.type.JSValue
 import platform.ohos.napi_env
 import platform.ohos.napi_value
-import platform.ohos.napi_valuetype
+import platform.devices.napi_valuetype
 import kotlin.reflect.KClass
 
 class JSValueTypeConverter : TypeConverter<JSValue> {

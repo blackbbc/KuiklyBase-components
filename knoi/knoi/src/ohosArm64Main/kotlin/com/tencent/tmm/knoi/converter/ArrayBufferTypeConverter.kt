@@ -5,7 +5,7 @@ import platform.ohos.knoi.isArrayBuffer
 import platform.ohos.knoi.isTypedArray
 import platform.ohos.napi_env
 import platform.ohos.napi_value
-import platform.ohos.napi_valuetype
+import platform.devices.napi_valuetype
 import kotlin.reflect.KClass
 
 /**

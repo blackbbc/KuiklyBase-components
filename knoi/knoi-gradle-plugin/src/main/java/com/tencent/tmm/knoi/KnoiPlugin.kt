@@ -24,16 +24,20 @@ const val OPTION_IGNORE_TYPE_ASSERT = "IGNORE_TYPE_ASSERT"
 abstract class KnoiPlugin : Plugin<Project> {
     override fun apply(project: Project) {
         val extension = project.extensions.create("knoi", KnoiExtension::class.java)
-        applyAndroid(project, extension)
 
         val kmp: KotlinMultiplatformExtension? =
-            project.extensions.getByName("kotlin") as? KotlinMultiplatformExtension
+            project.extensions.findByName("kotlin") as? KotlinMultiplatformExtension
         if (kmp != null) {
+            // KMP modules already register per-target KSP configurations (e.g. kspAndroid, kspOhosArm64)
+            // in injectKNOIConfig; avoid applyAndroid() which registers the legacy `ksp` configuration
+            // rejected by KSP2 in KMP modules.
             injectKNOIConfig(project, kmp, extension)
             project.afterEvaluate {
                 writeKSPArgs(project, kmp, extension)
                 registerTask(project, kmp)
             }
+        } else {
+            applyAndroid(project, extension)
         }
     }
 
@@ -54,11 +58,13 @@ abstract class KnoiPlugin : Plugin<Project> {
 
 fun writeKSPArgs(project: Project, kmp: KotlinMultiplatformExtension, extension: KnoiExtension) {
     val tsGenDir =
-        extension.tsGenDir.ifBlank { project.buildDir.absolutePath + "/ts-api/" }
+        extension.tsGenDir.ifBlank { project.layout.buildDirectory.asFile.get().absolutePath + "/ts-api/" }
+    val isAndroidApp = project.plugins.hasPlugin("com.android.application")
     val configStr = StringBuilder()
     configStr.append("${OPTION_TYPESCRIPT_GEN_DIR}=${tsGenDir}\n")
     configStr.append("${OPTION_IGNORE_TYPE_ASSERT}=${extension.ignoreTypeAssert}\n")
-    configStr.append("${OPTION_IS_BINARIES_MODULE}=${isBinariesModule(kmp)}\n")
+    configStr.append("${OPTION_IS_BINARIES_MODULE}=${isBinariesModule(kmp) || isAndroidApp}\n")
+    configStr.append("${OPTION_IS_ANDROID_APP}=${isAndroidApp}\n")
     val formatModuleName =
         extension.moduleName.ifBlank { project.name }.replace(Regex("[^A-Za-z]"), "")
     configStr.append("${OPTION_MODULE_NAME}=${formatModuleName}\n")

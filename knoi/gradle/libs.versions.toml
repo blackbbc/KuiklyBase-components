@@ -1,7 +1,7 @@
 [versions]
 
-knoi = "0.0.1"
-kotlin = "2.0.21-KBA-003"
+knoi = "0.0.5-KBA-001"
+kotlin = "2.4.21-KBA-010"
 junit = "4.13.2"
 runner = "1.0.2"
 espresso-core = "3.0.2"

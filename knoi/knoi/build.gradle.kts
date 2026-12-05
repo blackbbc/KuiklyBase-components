@@ -1,4 +1,4 @@
-import org.jetbrains.kotlin.konan.target.HostManager
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     kotlin("multiplatform")
@@ -8,7 +8,7 @@ plugins {
 
 @OptIn(org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi::class)
 kotlin {
-    targetHierarchy.default()
+    applyDefaultHierarchyTemplate()
 
     iosX64()
     iosArm64()
@@ -16,10 +16,8 @@ kotlin {
 
     // Android平台
     androidTarget {
-        compilations.all {
-            kotlinOptions {
-                jvmTarget = "1.8"
-            }
+        compilerOptions {
+            jvmTarget.set(JvmTarget.JVM_1_8)
         }
 
         // 添加以下配置，将Android平台打包到组件产物中
@@ -44,9 +42,8 @@ kotlin {
     sourceSets {
         val commonMain by getting {
             dependencies {
-                api(libs.knoi.annotation)
+                api(project(":knoi-annotation"))
                 implementation("org.jetbrains.kotlinx:atomicfu:0.23.2-KBA-001")
-//                api(project(":knoi-annotation"))
             }
         }
         val ohosArm64Main by getting {

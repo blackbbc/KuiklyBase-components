@@ -4,7 +4,7 @@ import platform.ohos.knoi.convertBooleanToNapiValue
 import platform.ohos.knoi.toBoolean
 import platform.ohos.napi_env
 import platform.ohos.napi_value
-import platform.ohos.napi_valuetype
+import platform.devices.napi_valuetype
 import kotlin.reflect.KClass
 
 class BooleanTypeConverter : TypeConverter<Boolean> {

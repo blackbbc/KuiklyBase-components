@@ -1,6 +1,7 @@
 package com.tencent.tmm.knoi
 
 import com.google.devtools.ksp.processing.CodeGenerator
+import com.google.devtools.ksp.processing.NativePlatformInfo
 import com.google.devtools.ksp.processing.PlatformInfo
 import com.google.devtools.ksp.processing.Resolver
 import com.google.devtools.ksp.processing.SymbolProcessor
@@ -40,12 +41,21 @@ class KnoiProcessor(val environment: SymbolProcessorEnvironment) :
     }
 
     fun isOhosArms64Path(environment: SymbolProcessorEnvironment): Boolean {
-        return isNativePlatform(environment.platforms) && run {
+        if (!isNativePlatform(environment.platforms)) return false
+        val nativeTarget = environment.platforms
+            .filterIsInstance<NativePlatformInfo>()
+            .firstOrNull()?.targetName
+        if (nativeTarget != null &&
+            (nativeTarget.equals("ohos_arm64", ignoreCase = true) ||
+                nativeTarget.equals("ohosArm64", ignoreCase = true))
+        ) {
+            return true
+        }
+        return runCatching {
             val field = environment.codeGenerator::class.java.getDeclaredField("classDir")
             field.isAccessible = true
-            val value = (field.get(environment.codeGenerator) as File).absoluteFile.path
-            return value.contains("ohosArm64")
-        }
+            (field.get(environment.codeGenerator) as File).absoluteFile.path.contains("ohosArm64")
+        }.getOrDefault(false)
     }
 
     override fun process(resolver: Resolver): List<KSAnnotated> {

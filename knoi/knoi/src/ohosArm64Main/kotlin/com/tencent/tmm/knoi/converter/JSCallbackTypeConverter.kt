@@ -15,7 +15,7 @@ import platform.ohos.knoi.wrap
 import platform.ohos.napi_callback_info
 import platform.ohos.napi_env
 import platform.ohos.napi_value
-import platform.ohos.napi_valuetype
+import platform.devices.napi_valuetype
 import kotlin.reflect.KClass
 
 val ktFunctionMap = SafeHashMap<String, CallbackWrapper>()

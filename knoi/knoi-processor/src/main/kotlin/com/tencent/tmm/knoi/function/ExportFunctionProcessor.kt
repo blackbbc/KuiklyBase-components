@@ -1,8 +1,10 @@
 package com.tencent.tmm.knoi.function
 
 import com.google.devtools.ksp.processing.CodeGenerator
+import com.google.devtools.ksp.processing.Dependencies
 import com.google.devtools.ksp.processing.Resolver
 import com.google.devtools.ksp.symbol.KSAnnotated
+import com.google.devtools.ksp.symbol.KSFile
 import com.google.devtools.ksp.symbol.KSFunctionDeclaration
 import com.google.devtools.ksp.symbol.KSType
 import com.google.devtools.ksp.validate
@@ -58,7 +60,7 @@ fun parseExportFunctionList(resolver: Resolver): List<ExportFunction> {
         val functionInfo = parseFunctionInfo(it)
         val registerName = getAnnotationValueByKey(it, knExport, "name", functionInfo.functionName)
         val exportFunction = ExportFunction(
-            registerName, functionInfo
+            registerName, functionInfo, it
         )
         exportFunctionList.add(exportFunction)
     }
@@ -71,6 +73,8 @@ fun genExportFunctionList(
     moduleName: String
 ) {
     val packageNameToFileSpec = mutableMapOf<String, FileSpec.Builder>()
+    val packageNameToOriginatingFiles = mutableMapOf<String, MutableSet<KSFile>>()
+    val allOriginatingFiles = mutableSetOf<KSFile>()
 
     val registerFileSpecBuilder =
         FileSpec.builder("com.tencent.tmm.knoi.modules.${moduleName}", "ExportFunctionRegister");
@@ -78,6 +82,10 @@ fun genExportFunctionList(
     registerFileSpecBuilder.addImport("com.tencent.tmm.knoi.type", "JSValue")
     registerFileSpecBuilder.addImport("com.tencent.tmm.knoi.type", "ArrayBuffer")
     exportFunctionList.forEach {
+        it.declaration?.containingFile?.let { file ->
+            allOriginatingFiles.add(file)
+            packageNameToOriginatingFiles.getOrPut(it.function.packageName) { mutableSetOf() }.add(file)
+        }
         registerFileSpecBuilder.addImport(
             it.function.packageName, formatFunctionWithAnyName(it.function.functionName)
         )
@@ -90,11 +98,15 @@ fun genExportFunctionList(
         registerFileSpecBuilder.addFunction(genBindFunction(it))
     }
 
-    packageNameToFileSpec.forEach { (_, builder) ->
-        builder.build().writeTo(codeGenerator = codeGenerator, aggregating = true)
+    packageNameToFileSpec.forEach { (pkg, builder) ->
+        val files = packageNameToOriginatingFiles[pkg].orEmpty().toTypedArray()
+        builder.build().writeTo(codeGenerator = codeGenerator, dependencies = Dependencies(true, *files))
     }
 
-    registerFileSpecBuilder.build().writeTo(codeGenerator = codeGenerator, aggregating = true)
+    registerFileSpecBuilder.build().writeTo(
+        codeGenerator = codeGenerator,
+        dependencies = Dependencies(true, *allOriginatingFiles.toTypedArray())
+    )
 }
 
 fun getFunctionBindName(name: String): String {

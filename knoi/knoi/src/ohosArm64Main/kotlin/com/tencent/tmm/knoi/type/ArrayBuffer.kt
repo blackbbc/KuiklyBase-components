@@ -18,7 +18,7 @@ import platform.ohos.knoi.getTypeArrayType
 import platform.ohos.knoi.getTypeArrayValue
 import platform.ohos.knoi.getTypedArrayItemSize
 import platform.ohos.knoi.isArrayBuffer
-import platform.ohos.napi_typedarray_type
+import platform.devices.napi_typedarray_type
 import platform.ohos.napi_value
 import platform.posix.memcpy
 import platform.posix.uint8_tVar

@@ -1,7 +1,9 @@
 package com.tencent.tmm.knoi.service
 
 import com.google.devtools.ksp.processing.CodeGenerator
+import com.google.devtools.ksp.processing.Dependencies
 import com.google.devtools.ksp.processing.Resolver
+import com.google.devtools.ksp.symbol.KSFile
 import com.squareup.kotlinpoet.FileSpec
 import com.squareup.kotlinpoet.FunSpec
 import com.squareup.kotlinpoet.TypeName
@@ -69,10 +71,16 @@ fun genServiceConsumerList(
         return
     }
     val packageNameToFileSpec = mutableMapOf<String, FileSpec.Builder>()
+    val packageNameToOriginatingFiles = mutableMapOf<String, MutableSet<KSFile>>()
+    val allOriginatingFiles = mutableSetOf<KSFile>()
 
     val registerFileSpecBuilder =
         FileSpec.builder("com.tencent.tmm.knoi.modules.${moduleName}", "ServiceConsumerRegister");
     serviceConsumerList.forEach {
+        it.declaration.containingFile?.let { file ->
+            allOriginatingFiles.add(file)
+            packageNameToOriginatingFiles.getOrPut(it.packageName) { mutableSetOf() }.add(file)
+        }
         registerFileSpecBuilder.addImport("com.tencent.tmm.knoi.definder", "bindServiceProxy")
         registerFileSpecBuilder.addImport(
             it.packageName, getServiceConsumerProxyName(it)
@@ -94,11 +102,15 @@ fun genServiceConsumerList(
         registerFileSpecBuilder.addFunction(genBindProxyFunction(it))
     }
 
-    packageNameToFileSpec.forEach { (_, builder) ->
-        builder.build().writeTo(codeGenerator = codeGenerator, aggregating = true)
+    packageNameToFileSpec.forEach { (pkg, builder) ->
+        val files = packageNameToOriginatingFiles[pkg].orEmpty().toTypedArray()
+        builder.build().writeTo(codeGenerator = codeGenerator, dependencies = Dependencies(true, *files))
     }
 
-    registerFileSpecBuilder.build().writeTo(codeGenerator = codeGenerator, aggregating = true)
+    registerFileSpecBuilder.build().writeTo(
+        codeGenerator = codeGenerator,
+        dependencies = Dependencies(true, *allOriginatingFiles.toTypedArray())
+    )
 }
 
 fun getBindProxyFunctionName(serviceName: String): String {

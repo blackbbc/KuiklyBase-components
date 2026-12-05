@@ -1,6 +1,7 @@
 package com.tencent.tmm.knoi.declare
 
 import com.google.devtools.ksp.processing.CodeGenerator
+import com.google.devtools.ksp.processing.Dependencies
 import com.google.devtools.ksp.processing.Resolver
 import com.google.devtools.ksp.symbol.KSPropertyDeclaration
 import com.google.devtools.ksp.symbol.Modifier
@@ -91,7 +92,11 @@ fun genDeclareList(codeGenerator: CodeGenerator, declares: List<Declare>, module
         registerFileSpecBuilder.addImport(it.packageName, it.getShortImportName())
         registerFileSpecBuilder.addFunction(genRegisterDeclareFunction(it))
     }
-    registerFileSpecBuilder.build().writeTo(codeGenerator = codeGenerator, aggregating = true)
+    val originatingFiles = declares.mapNotNull { it.declaration?.containingFile }.distinct().toTypedArray()
+    registerFileSpecBuilder.build().writeTo(
+        codeGenerator = codeGenerator,
+        dependencies = Dependencies(true, *originatingFiles)
+    )
 }
 
 fun getDeclareBindName(declareNameWithType: String): String {
@@ -150,7 +155,8 @@ fun parseDeclareList(resolver: Resolver): List<Declare> {
                 it.parentDeclaration,
                 qualifier.getShortName(),
                 customName,
-                it.type.resolve()
+                it.type.resolve(),
+                declaration = it
             )
         )
     }
